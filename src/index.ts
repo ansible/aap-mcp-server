@@ -20,7 +20,7 @@ import {
 } from "./extract-tools.js";
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
-import { createRequire } from "module";
+import { createRequire } from "node:module";
 import * as yaml from "js-yaml";
 import { metricsService } from "./metrics.js";
 import {

@@ -71,7 +71,7 @@ const toTitleCase = (toolset: string): string =>
     .join(" ");
 
 /** "job_management" -> "job-management" (hyphens read better in client UIs). */
-const toNameSegment = (toolset: string): string => toolset.replace(/_/g, "-");
+const toNameSegment = (toolset: string): string => toolset.replaceAll("_", "-");
 
 /**
  * Build the serverInfo advertised by the endpoint serving `toolset`.
