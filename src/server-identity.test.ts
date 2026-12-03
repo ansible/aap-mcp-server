@@ -74,6 +74,15 @@ describe("buildServerIdentity", () => {
     });
   });
 
+  it("falls back to the default prefix when baseName is blank", () => {
+    // MCP_SERVER_NAME="  " must not produce "-job-management" or a title with
+    // a leading space.
+    expect(build("job_management", "   ")).toEqual(
+      build("job_management"),
+    );
+    expect(build("job_management", "")).toEqual(build("job_management"));
+  });
+
   // `/:toolset/mcp` matches any path segment, so the toolset is unvalidated
   // client input. It must never be reflected into serverInfo verbatim.
   describe("unknown toolsets", () => {

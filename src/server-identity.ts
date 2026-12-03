@@ -66,16 +66,19 @@ export const buildServerIdentity = ({
   knownToolsets,
   baseName = DEFAULT_SERVER_NAME,
 }: ServerIdentityInput): ServerIdentity => {
-  const titlePrefix = baseName.toUpperCase();
+  // A blank prefix (MCP_SERVER_NAME set to whitespace) would yield names like
+  // "-job-management" and titles with a leading space; fall back to the default.
+  const prefix = baseName.trim() || DEFAULT_SERVER_NAME;
+  const titlePrefix = prefix.toUpperCase();
 
   if (toolset === AGGREGATE_TOOLSET || !knownToolsets.includes(toolset)) {
-    return { name: baseName, title: titlePrefix, version };
+    return { name: prefix, title: titlePrefix, version };
   }
 
   const description = TOOLSET_DESCRIPTIONS[toolset];
 
   return {
-    name: `${baseName}-${toNameSegment(toolset)}`,
+    name: `${prefix}-${toNameSegment(toolset)}`,
     title: `${titlePrefix} ${toTitleCase(toolset)}`,
     version,
     ...(description ? { description } : {}),
