@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { buildServerIdentity, DEFAULT_SERVER_NAME } from "./server-identity.js";
+import {
+  buildServerIdentity,
+  DEFAULT_SERVER_NAME,
+  resolveServerVersion,
+} from "./server-identity.js";
 
 const KNOWN_TOOLSETS = [
   "job_management",
@@ -77,9 +81,7 @@ describe("buildServerIdentity", () => {
   it("falls back to the default prefix when baseName is blank", () => {
     // MCP_SERVER_NAME="  " must not produce "-job-management" or a title with
     // a leading space.
-    expect(build("job_management", "   ")).toEqual(
-      build("job_management"),
-    );
+    expect(build("job_management", "   ")).toEqual(build("job_management"));
     expect(build("job_management", "")).toEqual(build("job_management"));
   });
 
@@ -112,5 +114,51 @@ describe("buildServerIdentity", () => {
 
   it("reports the version it is given", () => {
     expect(build("job_management").version).toBe("1.2.3");
+  });
+});
+
+describe("resolveServerVersion", () => {
+  // Save/restore rather than vi.stubEnv so the unset case is testable too.
+  const originalEnv = process.env.npm_package_version;
+  const restoreEnv = () => {
+    if (originalEnv === undefined) {
+      delete process.env.npm_package_version;
+    } else {
+      process.env.npm_package_version = originalEnv;
+    }
+  };
+
+  it("uses the version from the loaded package.json", () => {
+    expect(resolveServerVersion(() => ({ version: "9.9.9" }))).toBe("9.9.9");
+  });
+
+  it("falls back to 0.0.0 when package.json has no version", () => {
+    expect(resolveServerVersion(() => ({}))).toBe("0.0.0");
+  });
+
+  it("falls back to npm_package_version when package.json cannot be loaded", () => {
+    process.env.npm_package_version = "8.8.8";
+    try {
+      expect(
+        resolveServerVersion(() => {
+          throw new Error("ENOENT: no such file");
+        }),
+      ).toBe("8.8.8");
+    } finally {
+      restoreEnv();
+    }
+  });
+
+  it("falls back to 0.0.0 when package.json fails and no env var is set", () => {
+    delete process.env.npm_package_version;
+    try {
+      expect(
+        resolveServerVersion(() => {
+          throw new Error("ENOENT: no such file");
+        }),
+      ).toBe("0.0.0");
+    } finally {
+      restoreEnv();
+    }
   });
 });

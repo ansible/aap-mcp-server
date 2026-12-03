@@ -15,6 +15,25 @@ import { TOOLSET_DESCRIPTIONS } from "./discover.js";
 /** Fallback identity prefix; overridable via MCP_SERVER_NAME. */
 export const DEFAULT_SERVER_NAME = "aap";
 
+/**
+ * Resolve the version advertised in serverInfo.
+ *
+ * The primary source is the package.json shipped next to the compiled module
+ * (works from both src/ under tsx and dist/ in the published image). The
+ * npm_package_version env var covers unusual layouts where that file cannot
+ * be required (e.g. bundled executables), and "0.0.0" is the last resort.
+ * The loader is injected so every fallback is unit-testable.
+ */
+export const resolveServerVersion = (
+  loadPackageJson: () => { version?: string },
+): string => {
+  try {
+    return loadPackageJson().version ?? "0.0.0";
+  } catch {
+    return process.env.npm_package_version ?? "0.0.0";
+  }
+};
+
 /** Toolsets that are synthesized rather than declared in aap-mcp.yaml. */
 const AGGREGATE_TOOLSET = "all";
 

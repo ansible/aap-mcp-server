@@ -48,7 +48,11 @@ import {
   parseBooleanOrWarn,
   type SkillWarning,
 } from "./skills-startup.js";
-import { buildServerIdentity, DEFAULT_SERVER_NAME } from "./server-identity.js";
+import {
+  buildServerIdentity,
+  DEFAULT_SERVER_NAME,
+  resolveServerVersion,
+} from "./server-identity.js";
 import {
   buildConfig,
   buildResourceMetadataUrl,
@@ -80,20 +84,13 @@ const loadConfig = (): AapMcpConfig => {
 // Load configuration
 const localConfig = loadConfig();
 
-// Server version advertised in serverInfo. Read from package.json rather than
-// hard-coded so it cannot drift from the shipped package (it previously said
-// "0.1.0" while package.json said "1.0.0"). Resolved relative to this module,
-// so it works from both src/ (tsx) and dist/ (published image).
-const SERVER_VERSION: string = (() => {
-  try {
-    const pkg = createRequire(import.meta.url)("../package.json") as {
-      version?: string;
-    };
-    return pkg.version ?? "0.0.0";
-  } catch {
-    return process.env.npm_package_version ?? "0.0.0";
-  }
-})();
+// Server version advertised in serverInfo. Resolved from package.json via
+// resolveServerVersion (env-var fallback) so it cannot drift from the shipped
+// package — it previously said "0.1.0" while package.json said "1.0.0".
+const SERVER_VERSION: string = resolveServerVersion(
+  () =>
+    createRequire(import.meta.url)("../package.json") as { version?: string },
+);
 
 const MCP_PORT = resolveMcpPort(process.env.MCP_PORT);
 
