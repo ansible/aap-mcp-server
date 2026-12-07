@@ -98,6 +98,15 @@ describe("buildServerIdentity", () => {
     expect(identity.title).toBe("AAP My Tools");
   });
 
+  it("collapses and trims separator runs in operator-defined names", () => {
+    const identity = buildServerIdentity({
+      toolset: "--My  Tools--",
+      version: "1.2.3",
+      knownToolsets: ["--My  Tools--"],
+    });
+    expect(identity.name).toBe("aap-my-tools");
+  });
+
   // `/:toolset/mcp` matches any path segment, so the toolset is unvalidated
   // client input. It must never be reflected into serverInfo verbatim.
   describe("unknown toolsets", () => {

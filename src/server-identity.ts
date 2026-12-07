@@ -93,7 +93,10 @@ const toNameSegment = (toolset: string): string =>
     .toLowerCase()
     .replaceAll("_", "-")
     .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    // Trim edge hyphens with two anchored (linear) matches — a single
+    // global alternation is quadratic on long hyphen runs (SonarCloud S8786).
+    .replace(/^-+/, "")
+    .replace(/-+$/, "");
 
 /**
  * Build the serverInfo advertised by the endpoint serving `toolset`.
