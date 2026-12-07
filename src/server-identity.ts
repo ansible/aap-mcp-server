@@ -80,23 +80,37 @@ const toTitleCase = (toolset: string): string =>
     .join(" ");
 
 /**
+ * Trim leading/trailing hyphens without a regex — SonarCloud (S8786) flags
+ * even anchored `-+` quantifiers as super-linear. Index arithmetic is linear.
+ */
+const trimEdgeHyphens = (segment: string): string => {
+  let start = 0;
+  let end = segment.length;
+  while (start < end && segment[start] === "-") {
+    start++;
+  }
+  while (end > start && segment[end - 1] === "-") {
+    end--;
+  }
+  return segment.slice(start, end);
+};
+
+/**
  * "job_management" -> "job-management" (hyphens read better in client UIs).
  * Toolset names come from operator config (aap-mcp.yaml) rather than client
  * input and are not restricted to [a-z0-9_-], so normalize the identifier:
  * lowercase, underscores become hyphens, any other character run collapses
- * to a single hyphen, and leading/trailing hyphens are trimmed. Without
- * this, a toolset named "my tools" would advertise a server name containing
- * a space, which some clients key off programmatically.
+ * to a single hyphen, and edge hyphens are trimmed. Without this, a toolset
+ * named "my tools" would advertise a server name containing a space, which
+ * some clients key off programmatically.
  */
 const toNameSegment = (toolset: string): string =>
-  toolset
-    .toLowerCase()
-    .replaceAll("_", "-")
-    .replace(/[^a-z0-9-]+/g, "-")
-    // Trim edge hyphens with two anchored (linear) matches — a single
-    // global alternation is quadratic on long hyphen runs (SonarCloud S8786).
-    .replace(/^-+/, "")
-    .replace(/-+$/, "");
+  trimEdgeHyphens(
+    toolset
+      .toLowerCase()
+      .replaceAll("_", "-")
+      .replace(/[^a-z0-9-]+/g, "-"),
+  );
 
 /**
  * Build the serverInfo advertised by the endpoint serving `toolset`.
