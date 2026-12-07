@@ -273,9 +273,15 @@ const validateToken = async (bearerToken: string): Promise<UserInfo> => {
   }
 };
 
-// Determine user toolset based on toolset name
+// Own properties only, not `in` or truthiness: a plain lookup resolves
+// "constructor"/"toString"/"__proto__" to inherited values, not undefined.
+const isKnownToolset = (toolset: string): boolean =>
+  Object.hasOwn(allToolsets, toolset);
+
+// Defence in depth: the routes already reject unknown toolsets (AAP-105091),
+// but [] keeps a miss from throwing `undefined.map` out of tools/list.
 const getToolsByToolset = (toolset: string): AAPMcpToolDefinition[] => {
-  return allToolsets[toolset];
+  return isKnownToolset(toolset) ? allToolsets[toolset] : [];
 };
 
 // Find which toolset a tool belongs to (returns first match or "uncategorized")
@@ -863,24 +869,49 @@ const allTools: AAPMcpToolDefinition[] = await generateTools();
 const allToolsets = loadToolsetsFromCfg(allTools, localConfig);
 allToolsets["discover"] = [];
 
+// `:toolset` matches any single path segment, so the value is untrusted input
+// (AAPRFE-3082) and is checked before the MCP handler runs (AAP-105091).
+// JSON-RPC shaped so MCP clients can parse it; does not echo the requested
+// toolset back.
+const rejectUnknownToolset = (res: express.Response): void => {
+  res.status(404).json({
+    jsonrpc: "2.0",
+    error: {
+      code: JsonRpcErrorCode.INVALID_REQUEST,
+      message: `Unknown toolset endpoint. Available toolsets: ${Object.keys(
+        allToolsets,
+      )
+        .sort((a, b) => a.localeCompare(b))
+        .join(", ")}`,
+    },
+    id: null,
+  });
+};
+
 // Set up routes - POST only, no GET/DELETE (no sessions to stream or terminate)
 app.post("/mcp", (req, res) => mcpPostHandler(req, res));
 
-app.post("/:toolset/mcp", (req, res) => {
-  const toolset = req.params.toolset;
-  console.log(
-    `${getTimestamp()} Toolset-specific POST request for toolset: ${toolset}`,
-  );
-  return mcpPostHandler(req, res, toolset);
-});
+// Express 5 types a route param as `string | string[]`; only the string case
+// can name a toolset.
+const readToolsetParam = (req: express.Request): string | undefined => {
+  const value = req.params.toolset;
+  return typeof value === "string" ? value : undefined;
+};
 
-app.post("/mcp/:toolset", (req, res) => {
-  const toolset = req.params.toolset;
+const toolsetPostHandler = (req: express.Request, res: express.Response) => {
+  const toolset = readToolsetParam(req);
+  if (toolset === undefined || !isKnownToolset(toolset)) {
+    return rejectUnknownToolset(res);
+  }
   console.log(
     `${getTimestamp()} Toolset-specific POST request for toolset: ${toolset}`,
   );
   return mcpPostHandler(req, res, toolset);
-});
+};
+
+app.post("/:toolset/mcp", toolsetPostHandler);
+
+app.post("/mcp/:toolset", toolsetPostHandler);
 
 // MCP endpoints are POST-only in this stateless server: there are no sessions
 // to stream over GET or to terminate via DELETE. Per the MCP Streamable HTTP
@@ -889,9 +920,15 @@ app.post("/mcp/:toolset", (req, res) => {
 // client fails fast instead of hanging. The Allow header (required by RFC 9110
 // for any 405) advertises the methods that ARE accepted here.
 const mcpMethodNotAllowed = (
-  _req: express.Request,
+  req: express.Request,
   res: express.Response,
 ): void => {
+  // 404 first: 405 would claim the endpoint exists and only the verb is wrong.
+  const toolset = readToolsetParam(req);
+  if (toolset !== undefined && !isKnownToolset(toolset)) {
+    rejectUnknownToolset(res);
+    return;
+  }
   res.status(405).set("Allow", "POST, OPTIONS").send("Method Not Allowed");
 };
 for (const mcpPath of ["/mcp", "/:toolset/mcp", "/mcp/:toolset"]) {

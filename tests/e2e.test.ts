@@ -584,11 +584,12 @@ describe("End-to-End: MCP Server", () => {
       await transport.close();
     }, 15000);
 
-    it("does not reflect an unknown toolset back into serverInfo", async () => {
-      // `/:toolset/mcp` matches any path segment, so this value is untrusted.
-      const info = await serverInfoFor("not-a-real-toolset");
-      expect(info?.name).toBe("aap");
-      expect(JSON.stringify(info)).not.toContain("not-a-real-toolset");
+    it("never reaches serverInfo for an unknown toolset", async () => {
+      // This used to assert the base-identity fallback, because an unknown
+      // toolset still completed initialize. The route now rejects it outright
+      // (AAP-105091), so there is no serverInfo to inspect. The fallback stays
+      // as defence in depth and is covered in src/server-identity.test.ts.
+      await expect(serverInfoFor("not-a-real-toolset")).rejects.toThrow();
     }, 15000);
   });
 
@@ -659,6 +660,92 @@ describe("End-to-End: MCP Server", () => {
       await client.close();
       await transport.close();
     }, 15000);
+  });
+
+  // --- Unknown toolset rejection (AAP-105091) ---
+
+  describe("Unknown toolset endpoints", () => {
+    const postJson = (path: string, body: unknown) =>
+      fetch(`${MCP_BASE_URL}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          Authorization: `Bearer ${BEARER_TOKEN}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+    const initializeBody = {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "e2e-test-client", version: "1.0.0" },
+      },
+    };
+
+    const toolsListBody = { jsonrpc: "2.0", id: 2, method: "tools/list" };
+
+    // Two separate app.post() registrations, so a regression could drop
+    // validation from only one of them.
+    const unknownPaths = ["/not-a-real-toolset/mcp", "/mcp/not-a-real-toolset"];
+
+    it("should reject tools/list on an unknown toolset with 404, not -32603", async () => {
+      for (const path of unknownPaths) {
+        const response = await postJson(path, toolsListBody);
+        expect(response.status, `POST ${path}`).toBe(404);
+
+        const body = await response.json();
+        expect(body.jsonrpc).toBe("2.0");
+        expect(body.error.code).toBe(-32600);
+        expect(body.error.message).not.toContain("undefined");
+        // Untrusted input: never echoed back.
+        expect(body.error.message).not.toContain("not-a-real-toolset");
+      }
+    });
+
+    it("should reject initialize on an unknown toolset too", async () => {
+      // This answered 200 before the fix, which is what made the endpoint look
+      // half-valid: a clean handshake, then a crash on tools/list.
+      for (const path of unknownPaths) {
+        const response = await postJson(path, initializeBody);
+        expect(response.status, `POST ${path}`).toBe(404);
+        expect((await response.json()).error.code).toBe(-32600);
+      }
+    });
+
+    it("should reject toolset names inherited from Object.prototype", async () => {
+      // A plain lookup resolves these to inherited values, not undefined.
+      for (const name of ["constructor", "toString", "__proto__"]) {
+        const response = await postJson(`/mcp/${name}`, toolsListBody);
+        expect(response.status, `POST /mcp/${name}`).toBe(404);
+      }
+    });
+
+    it("should return 404, not 405, for GET and DELETE on an unknown toolset", async () => {
+      const get = await fetch(`${MCP_BASE_URL}/mcp/not-a-real-toolset`);
+      expect(get.status).toBe(404);
+
+      const del = await fetch(`${MCP_BASE_URL}/not-a-real-toolset/mcp`, {
+        method: "DELETE",
+      });
+      expect(del.status).toBe(404);
+    });
+
+    it("should still serve every configured toolset", async () => {
+      // `all` and `discover` are synthesized rather than read from the config
+      // file, so they are the likeliest for a validator to miss.
+      for (const toolset of ["all", "discover", "job_management"]) {
+        const response = await postJson(`/mcp/${toolset}`, toolsListBody);
+        expect(
+          response.status,
+          `tools/list on /mcp/${toolset} should be served`,
+        ).toBe(200);
+      }
+    });
   });
 
   // --- Additional route coverage ---
