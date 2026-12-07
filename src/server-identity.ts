@@ -43,7 +43,16 @@ export interface ServerIdentity {
   /** Human-readable display name preferred by spec-aware clients. */
   title: string;
   version: string;
-  /** Omitted when the toolset has no known description. */
+  /**
+   * Omitted when the toolset has no known description.
+   *
+   * Passed to the McpServer constructor as a non-literal object, so TS
+   * excess-property checking cannot catch a future @modelcontextprotocol/server
+   * version dropping `description` from its Implementation schema. This field
+   * surviving the wire is verified end-to-end by the modern-protocol e2e
+   * (tests/e2e-modern-protocol.test.ts asserts it in serverInfo _meta), not
+   * by the types — re-check that test on an SDK bump.
+   */
   description?: string;
 }
 
@@ -70,8 +79,21 @@ const toTitleCase = (toolset: string): string =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
-/** "job_management" -> "job-management" (hyphens read better in client UIs). */
-const toNameSegment = (toolset: string): string => toolset.replaceAll("_", "-");
+/**
+ * "job_management" -> "job-management" (hyphens read better in client UIs).
+ * Toolset names come from operator config (aap-mcp.yaml) rather than client
+ * input and are not restricted to [a-z0-9_-], so normalize the identifier:
+ * lowercase, underscores become hyphens, any other character run collapses
+ * to a single hyphen, and leading/trailing hyphens are trimmed. Without
+ * this, a toolset named "my tools" would advertise a server name containing
+ * a space, which some clients key off programmatically.
+ */
+const toNameSegment = (toolset: string): string =>
+  toolset
+    .toLowerCase()
+    .replaceAll("_", "-")
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 /**
  * Build the serverInfo advertised by the endpoint serving `toolset`.

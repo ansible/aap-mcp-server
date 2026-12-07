@@ -85,6 +85,19 @@ describe("buildServerIdentity", () => {
     expect(build("job_management", "")).toEqual(build("job_management"));
   });
 
+  it("sanitizes operator-defined toolset names into a safe name segment", () => {
+    // knownToolsets comes from operator config, not client input, but a
+    // toolset named "my tools" in aap-mcp.yaml must not leak a space into
+    // the programmatic server name.
+    const identity = buildServerIdentity({
+      toolset: "My Tools",
+      version: "1.2.3",
+      knownToolsets: ["My Tools"],
+    });
+    expect(identity.name).toBe("aap-my-tools");
+    expect(identity.title).toBe("AAP My Tools");
+  });
+
   // `/:toolset/mcp` matches any path segment, so the toolset is unvalidated
   // client input. It must never be reflected into serverInfo verbatim.
   describe("unknown toolsets", () => {

@@ -509,6 +509,7 @@ describe("End-to-End: MCP Server", () => {
       "user_management",
       "security_compliance",
       "platform_configuration",
+      "content_discovery",
     ];
 
     const serverInfoFor = async (toolset: string) => {
@@ -537,6 +538,7 @@ describe("End-to-End: MCP Server", () => {
         "aap-user-management",
         "aap-security-compliance",
         "aap-platform-configuration",
+        "aap-content-discovery",
       ]);
     }, 30000);
 
