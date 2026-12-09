@@ -2,6 +2,51 @@ import { Analytics } from "@segment/analytics-node";
 import { randomUUID } from "node:crypto";
 import { createValidationPlugin } from "./analytics-validation-plugin.js";
 import { metricsService } from "./metrics.js";
+import { parseBooleanOrWarn } from "./skills-startup.js";
+
+export interface TelemetryDecision {
+  /** Whether the operator asked for telemetry. */
+  enabled: boolean;
+  /** Startup-banner text for the resulting state. */
+  banner: string;
+  /** Whether the Segment client should be constructed at all. */
+  initialize: boolean;
+}
+
+/**
+ * AAPRFE-3265: resolve the ENABLE_ANALYTICS setting (env var or
+ * enable_analytics in aap-mcp.yaml), defaulting to true so existing
+ * behavior — telemetry whenever a key is present — is unchanged. The value
+ * usually arrives through the operator's extra_settings / installer's
+ * mcp_extra_settings pass-through, which does not schema-validate, so a
+ * mistyped value warns and keeps the default rather than silently changing
+ * whether telemetry is collected.
+ *
+ * @param rawSetting - Raw ENABLE_ANALYTICS value (env var or config file)
+ * @param analyticsKey - Resolved analytics key; empty means none configured
+ */
+export const resolveTelemetry = (
+  rawSetting: string | boolean | undefined,
+  analyticsKey: string,
+): TelemetryDecision => {
+  const { value: enabled, warning } = parseBooleanOrWarn(
+    "ENABLE_ANALYTICS",
+    rawSetting,
+    true,
+  );
+  if (warning) {
+    console.warn(`WARNING: ${warning}`);
+  }
+
+  if (!enabled) {
+    const banner = "DISABLED (ENABLE_ANALYTICS=false)";
+    return { enabled, banner, initialize: false };
+  }
+  if (analyticsKey) {
+    return { enabled, banner: "ENABLED", initialize: true };
+  }
+  return { enabled, banner: "DISABLED (no analytics key)", initialize: false };
+};
 
 /**
  * Analytics service for MCP server telemetry using Segment
