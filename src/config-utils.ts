@@ -11,6 +11,7 @@ export interface AapMcpConfig {
   services?: ServiceConfig[];
   toolsets: Record<string, string[]>;
   analytics_key?: string;
+  enable_analytics?: boolean | string;
   allowed_origins?: string[];
   skills_enabled?: boolean | string;
 }

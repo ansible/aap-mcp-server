@@ -53,6 +53,23 @@ describe("parseBooleanOrWarn", () => {
     expect(warning).toContain("accepted: true, false");
     expect(warning).toContain("Falling back to false");
   });
+
+  it("stays true when ENABLE_ANALYTICS is mistyped", () => {
+    // AAPRFE-3265. Also arrives through the installers' unvalidated
+    // pass-through. The fallback is true because analytics is on by default;
+    // a typo must not silently change what is collected — the warning is the
+    // surfacing, and the operator can correct the value.
+    const { value, warning } = parseBooleanOrWarn(
+      "ENABLE_ANALYTICS",
+      "flase",
+      true,
+    );
+
+    expect(value).toBe(true);
+    expect(warning).toContain('ENABLE_ANALYTICS="flase"');
+    expect(warning).toContain("accepted: true, false");
+    expect(warning).toContain("Falling back to true");
+  });
 });
 
 describe("classifySkillWarnings", () => {

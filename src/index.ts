@@ -108,6 +108,22 @@ if (skillsEnabledSetting.warning) {
   console.warn(`${getTimestamp()} WARNING: ${skillsEnabledSetting.warning}`);
 }
 
+// AAPRFE-3265: supported, customer-facing opt-out for Segment telemetry.
+// Defaults to true, preserving the existing behavior where telemetry runs
+// whenever an analytics key is present. Parsed with parseBooleanOrWarn
+// because the value usually arrives via the operator's extra_settings or
+// the installer's mcp_extra_settings pass-through, which does not
+// schema-validate — a typo must surface rather than silently change
+// whether telemetry is collected.
+const analyticsEnabledSetting = parseBooleanOrWarn(
+  "ENABLE_ANALYTICS",
+  process.env.ENABLE_ANALYTICS || localConfig.enable_analytics,
+  true,
+);
+if (analyticsEnabledSetting.warning) {
+  console.warn(`${getTimestamp()} WARNING: ${analyticsEnabledSetting.warning}`);
+}
+
 const skillsInstructionsSetting = parseBooleanOrWarn(
   "skills_instructions",
   process.env.SKILLS_INSTRUCTIONS,
@@ -133,6 +149,7 @@ const CONFIG = {
     localConfig.analytics_key ||
     ""
   ).trim(),
+  ENABLE_ANALYTICS: analyticsEnabledSetting.value,
   // Extra browser origins for DNS-rebinding protection (comma-separated env var).
   // Gateway (BASE_URL) and localhost are always allowed; this is additive.
   ALLOWED_ORIGINS: (process.env.ALLOWED_ORIGINS
@@ -993,6 +1010,15 @@ async function main(): Promise<void> {
     `  Certificate validation: ${ignoreCertificateErrors ? "DISABLED" : "ENABLED"}`,
   );
   console.log(`  Metrics: ${enableMetrics ? "ENABLED" : "DISABLED"}`);
+  console.log(
+    `  Telemetry: ${
+      !CONFIG.ENABLE_ANALYTICS
+        ? "DISABLED (ENABLE_ANALYTICS=false)"
+        : CONFIG.ANALYTICS_KEY
+          ? "ENABLED"
+          : "DISABLED (no analytics key)"
+    }`,
+  );
 
   console.log(
     `  OAuth 2.1 discovery: ${isOAuth2Enabled() ? "CONFIGURED" : "DISABLED"}`,
@@ -1090,8 +1116,13 @@ async function main(): Promise<void> {
     console.log("═══════════════════════════════════════════════════════════");
     console.log("");
 
-    // Initialize analytics with periodic status reporting (only if key provided)
-    if (CONFIG.ANALYTICS_KEY) {
+    // Initialize analytics with periodic status reporting (only if key provided).
+    // AAPRFE-3265: ENABLE_ANALYTICS=false skips initialization entirely rather
+    // than constructing the Segment client with its disable flag — a
+    // constructed client still logs initialization and emits misleading retry
+    // errors in egress-filtered environments, which is what the RFE asks to
+    // prevent.
+    if (CONFIG.ANALYTICS_KEY && CONFIG.ENABLE_ANALYTICS) {
       const serverVersion = process.env.npm_package_version || "1.0.0";
       const containerVersion = process.env.CONTAINER_VERSION || "unknown";
       const readOnlyMode = !allowWriteOperations;
@@ -1102,6 +1133,10 @@ async function main(): Promise<void> {
         serverVersion,
         containerVersion,
         readOnlyMode,
+      );
+    } else if (CONFIG.ANALYTICS_KEY) {
+      console.log(
+        "Analytics: telemetry disabled by ENABLE_ANALYTICS=false — Segment client not initialized",
       );
     }
   });
