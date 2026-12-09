@@ -1010,15 +1010,17 @@ async function main(): Promise<void> {
     `  Certificate validation: ${ignoreCertificateErrors ? "DISABLED" : "ENABLED"}`,
   );
   console.log(`  Metrics: ${enableMetrics ? "ENABLED" : "DISABLED"}`);
-  console.log(
-    `  Telemetry: ${
-      !CONFIG.ENABLE_ANALYTICS
-        ? "DISABLED (ENABLE_ANALYTICS=false)"
-        : CONFIG.ANALYTICS_KEY
-          ? "ENABLED"
-          : "DISABLED (no analytics key)"
-    }`,
-  );
+  // Three distinct states (disabled by the operator, enabled, no key
+  // configured) — spelled out rather than a nested ternary.
+  let telemetryStatus: string;
+  if (!CONFIG.ENABLE_ANALYTICS) {
+    telemetryStatus = "DISABLED (ENABLE_ANALYTICS=false)";
+  } else if (CONFIG.ANALYTICS_KEY) {
+    telemetryStatus = "ENABLED";
+  } else {
+    telemetryStatus = "DISABLED (no analytics key)";
+  }
+  console.log(`  Telemetry: ${telemetryStatus}`);
 
   console.log(
     `  OAuth 2.1 discovery: ${isOAuth2Enabled() ? "CONFIGURED" : "DISABLED"}`,
