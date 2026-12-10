@@ -17,6 +17,25 @@ export ANALYTICS_KEY="your-segment-write-key"
 analytics_key: "your-segment-write-key-here"
 ```
 
+### Disabling telemetry (AAPRFE-3265)
+
+Telemetry can be disabled without removing the analytics key — for example
+under an egress-restriction or data-sharing approval policy — via
+`ENABLE_ANALYTICS` (env var, or `enable_analytics` in aap-mcp.yaml). It
+defaults to `true`; accepted values are `true` and `false`. Any other value
+is reported at startup and telemetry stays on. With `false`, the Segment
+client is never initialized: no traffic to api.segment.io and no
+delivery-retry log noise even when the endpoint is unreachable. The env var
+takes priority over the config-file key.
+
+```bash
+export ENABLE_ANALYTICS=false
+```
+
+On OpenShift, set `ENABLE_ANALYTICS` through `AnsibleMCPServer.spec.extra_settings`;
+with the containerized installer, use `mcp_extra_settings`. See the README's
+Telemetry section for both recipes.
+
 ## Events Tracked
 
 ### 1. Tool Called (`mcp_tool_called`)

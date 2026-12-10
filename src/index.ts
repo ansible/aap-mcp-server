@@ -27,9 +27,13 @@ import {
   loadOpenApiSpecs,
   type AAPMcpToolDefinition,
 } from "./openapi-loader.js";
-import { AnalyticsService, resolveTelemetry } from "./analytics.js";
+import { AnalyticsService, buildTelemetryDecision } from "./analytics.js";
 import { PseudoIdentityService, type UserInfo } from "./pseudo-identity.js";
-import { AapMcpConfig, loadToolsetsFromCfg } from "./config-utils.js";
+import {
+  AapMcpConfig,
+  loadToolsetsFromCfg,
+  parseBooleanOrWarn,
+} from "./config-utils.js";
 import { DISCOVER_TOOLS, handleDiscoverTool } from "./discover.js";
 import { JsonRpcErrorCode } from "./error-codes.js";
 import { createOriginValidationMiddleware } from "./middleware/origin-validation.js";
@@ -45,7 +49,6 @@ import {
 import {
   classifySkillWarnings,
   formatSkillsReport,
-  parseBooleanOrWarn,
   type SkillWarning,
 } from "./skills-startup.js";
 import {
@@ -153,11 +156,17 @@ const CONFIG = {
 } as const;
 
 // AAPRFE-3265: telemetry opt-out. Defaults to on (analytics run whenever a
-// key is present, as in the supported image); see resolveTelemetry.
-const telemetry = resolveTelemetry(
-  process.env.ENABLE_ANALYTICS || localConfig.enable_analytics,
+// key is present, as in the supported image); see resolveTelemetry. An
+// unrecognised value warns and keeps the default — consistent with the
+// skills settings above.
+const telemetry = buildTelemetryDecision(
+  process.env,
+  localConfig,
   CONFIG.ANALYTICS_KEY,
 );
+if (telemetry.warning) {
+  console.warn(`${getTimestamp()} WARNING: ${telemetry.warning}`);
+}
 
 // Multi-round-trip (MRTR) requestState integrity codec (2026-07-28). requestState
 // round-trips through the client and is attacker-controlled, so the spec requires

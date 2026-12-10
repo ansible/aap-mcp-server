@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { AnalyticsService, resolveTelemetry } from "./analytics.js";
+import {
+  AnalyticsService,
+  buildTelemetryDecision,
+  resolveTelemetry,
+} from "./analytics.js";
 
 // Create a mock instance that will be shared across all tests
 const mockAnalyticsInstance = {
@@ -321,20 +325,47 @@ describe("resolveTelemetry (AAPRFE-3265)", () => {
     });
   });
 
-  it("warns and keeps the default on a mistyped value", () => {
+  it("returns a warning and keeps the default on a mistyped value", () => {
     // The value reaches the server through the installers' unvalidated
     // pass-through, so a typo must surface rather than silently change
-    // whether telemetry is collected.
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const decision = resolveTelemetry("flase", "key");
-      expect(decision.enabled).toBe(true);
-      expect(decision.initialize).toBe(true);
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('ENABLE_ANALYTICS="flase"'),
-      );
-    } finally {
-      warn.mockRestore();
-    }
+    // whether telemetry is collected. The warning is returned, not logged
+    // here — the call site in index.ts logs it with the conventional
+    // timestamp prefix.
+    const decision = resolveTelemetry("flase", "key");
+    expect(decision.enabled).toBe(true);
+    expect(decision.initialize).toBe(true);
+    expect(decision.warning).toContain('ENABLE_ANALYTICS="flase"');
+    expect(decision.warning).toContain("Falling back to true");
+  });
+});
+
+describe("buildTelemetryDecision (production wiring)", () => {
+  // Pins the env > config > default precedence — index.ts can't be
+  // unit-tested (importing it boots the server), so an inverted || there
+  // would otherwise go unnoticed (PR #218 review, Nit 3).
+  it("env var wins over the config file", () => {
+    expect(
+      buildTelemetryDecision(
+        { ENABLE_ANALYTICS: "false" } as NodeJS.ProcessEnv,
+        { enable_analytics: "true" },
+        "key",
+      ),
+    ).toMatchObject({ enabled: false, initialize: false });
+  });
+
+  it("falls back to the config file when the env var is unset", () => {
+    expect(
+      buildTelemetryDecision(
+        {} as NodeJS.ProcessEnv,
+        { enable_analytics: false },
+        "key",
+      ),
+    ).toMatchObject({ enabled: false, initialize: false });
+  });
+
+  it("defaults to on when neither source sets it", () => {
+    expect(
+      buildTelemetryDecision({} as NodeJS.ProcessEnv, {}, "key"),
+    ).toMatchObject({ enabled: true, initialize: true, banner: "ENABLED" });
   });
 });

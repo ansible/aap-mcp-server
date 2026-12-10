@@ -13,29 +13,8 @@ export interface ClassifiedWarnings {
   served: SkillWarning[];
 }
 
-// Reports an unrecognised value rather than silently defaulting: these arrive
-// through the installers' generic pass-through, which does not schema-validate,
-// so this is the only place a typo can surface.
-export const parseBooleanOrWarn = (
-  name: string,
-  raw: string | boolean | undefined,
-  fallback: boolean,
-): { value: boolean; warning?: string } => {
-  // Unquoted in YAML this arrives already parsed; from the environment, and
-  // from a quoted YAML value, it is a string.
-  if (typeof raw === "boolean") return { value: raw };
-  const value = (raw ?? "").trim().toLowerCase();
-  if (value === "") return { value: fallback };
-  if (value === "true" || value === "false") {
-    return { value: value === "true" };
-  }
-  return {
-    value: fallback,
-    warning:
-      `${name}="${raw}" is not a recognised value (accepted: true, false). ` +
-      `Falling back to ${fallback}.`,
-  };
-};
+// parseBooleanOrWarn lives in config-utils.ts: skills are simply its first
+// consumer, and analytics (AAPRFE-3265) is the second.
 
 const skillDirOf = (path: string): string => path.split("/")[0];
 

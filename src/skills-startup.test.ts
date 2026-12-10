@@ -3,7 +3,6 @@ import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills";
 import {
   classifySkillWarnings,
   formatSkillsReport,
-  parseBooleanOrWarn,
   type ClassifiedWarnings,
 } from "./skills-startup.js";
 
@@ -13,64 +12,6 @@ const catalogOf = (...names: string[]) =>
   }) as unknown as SkillCatalog;
 
 const noWarnings: ClassifiedWarnings = { catalog: [], skipped: [], served: [] };
-
-describe("parseBooleanOrWarn", () => {
-  it.each([
-    ["true", true],
-    ["  FALSE  ", false],
-    // Unquoted in YAML, so js-yaml hands over a boolean rather than a string.
-    [false, false],
-    [undefined, true],
-    ["   ", true],
-  ])("reads %s as %s", (raw, expected) => {
-    expect(parseBooleanOrWarn("skills_instructions", raw, true)).toEqual({
-      value: expected,
-    });
-  });
-
-  it("reports an unrecognised value instead of silently defaulting", () => {
-    const { value, warning } = parseBooleanOrWarn(
-      "skills_instructions",
-      "on",
-      true,
-    );
-
-    expect(value).toBe(true);
-    expect(warning).toContain('skills_instructions="on"');
-    expect(warning).toContain("Falling back to true");
-  });
-
-  it("stays false when skills_enabled is mistyped", () => {
-    // Reaches the server through the installers' unvalidated pass-through.
-    const { value, warning } = parseBooleanOrWarn(
-      "skills_enabled",
-      "yes",
-      false,
-    );
-
-    expect(value).toBe(false);
-    expect(warning).toContain('skills_enabled="yes"');
-    expect(warning).toContain("accepted: true, false");
-    expect(warning).toContain("Falling back to false");
-  });
-
-  it("stays true when ENABLE_ANALYTICS is mistyped", () => {
-    // AAPRFE-3265. Also arrives through the installers' unvalidated
-    // pass-through. The fallback is true because analytics is on by default;
-    // a typo must not silently change what is collected — the warning is the
-    // surfacing, and the operator can correct the value.
-    const { value, warning } = parseBooleanOrWarn(
-      "ENABLE_ANALYTICS",
-      "flase",
-      true,
-    );
-
-    expect(value).toBe(true);
-    expect(warning).toContain('ENABLE_ANALYTICS="flase"');
-    expect(warning).toContain("accepted: true, false");
-    expect(warning).toContain("Falling back to true");
-  });
-});
 
 describe("classifySkillWarnings", () => {
   it("separates a skipped skill from one served despite a warning", () => {

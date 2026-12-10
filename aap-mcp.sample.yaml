@@ -6,9 +6,17 @@
 # enable_metrics: true
 
 # Configuration for analytics telemetry (using Segment)
-# Required: Provide a valid Segment write key to enable telemetry
+# A Segment write key is required for telemetry to run, but no longer
+# sufficient to enable it: ENABLE_ANALYTICS=false (below) wins over a
+# configured key.
 # Lower priority than ANALYTICS_KEY environment variable
 # analytics_key: "your-segment-write-key-here"
+
+# Opt out of Segment telemetry (AAPRFE-3265). Accepted values: true, false
+# (default true). With false, the analytics client is never initialized.
+# Any other value is reported at startup and telemetry stays on.
+# Lower priority than the ENABLE_ANALYTICS environment variable.
+# enable_analytics: false
 
 # Configuration for base URL (defaults to https://localhost if not specified)
 # Lower priority than BASE_URL environment variable
