@@ -438,6 +438,50 @@ http://localhost:3000/metrics
 - **System Metrics**: CPU, memory, garbage collection, event loop lag
 - **API Call Metrics**: AAP API calls by service, endpoint, and method
 
+## Telemetry
+
+The server reports anonymous usage telemetry to Segment (api.segment.io) when an
+analytics key is configured — in the supported container image the key is baked
+in, so telemetry is **on by default**. Events carry pseudonymous identifiers
+(HMAC-SHA-256 of user and installer IDs) plus non-identifying request metadata
+(tool name, server/container versions, timing, and the client's User-Agent
+string, which clients control); no tool payloads or tokens are sent.
+
+To disable telemetry — for example under an egress allowlisting or data-sharing
+approval policy — set:
+
+```yaml
+# In aap-mcp.yaml
+enable_analytics: false
+```
+
+Or via environment variable:
+
+```bash
+export ENABLE_ANALYTICS=false
+```
+
+Accepted values are `true` and `false`, and the setting defaults to `true`.
+Any other value (including number-like YAML such as an unquoted `0`) is
+reported at startup and telemetry stays **on** — correct the value rather
+than relying on a fallback. The env var takes priority over the config-file
+key.
+
+With `ENABLE_ANALYTICS=false` the Segment client is never initialized: no
+traffic leaves the pod, and no retry errors are logged even when
+`api.segment.io` is unreachable. On OpenShift, set it through the
+`AnsibleMCPServer` custom resource:
+
+```yaml
+spec:
+  extra_settings:
+    - setting: ENABLE_ANALYTICS
+      value: "false"
+```
+
+For the containerized installer, use `mcp_extra_settings` with the same
+`setting`/`value` pair.
+
 ## Development
 
 ### Key Features

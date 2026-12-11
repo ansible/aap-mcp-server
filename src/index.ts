@@ -27,9 +27,13 @@ import {
   loadOpenApiSpecs,
   type AAPMcpToolDefinition,
 } from "./openapi-loader.js";
-import { AnalyticsService } from "./analytics.js";
+import { AnalyticsService, buildTelemetryDecision } from "./analytics.js";
 import { PseudoIdentityService, type UserInfo } from "./pseudo-identity.js";
-import { AapMcpConfig, loadToolsetsFromCfg } from "./config-utils.js";
+import {
+  AapMcpConfig,
+  loadToolsetsFromCfg,
+  parseBooleanOrWarn,
+} from "./config-utils.js";
 import { DISCOVER_TOOLS, handleDiscoverTool } from "./discover.js";
 import { JsonRpcErrorCode } from "./error-codes.js";
 import { createOriginValidationMiddleware } from "./middleware/origin-validation.js";
@@ -45,7 +49,6 @@ import {
 import {
   classifySkillWarnings,
   formatSkillsReport,
-  parseBooleanOrWarn,
   type SkillWarning,
 } from "./skills-startup.js";
 import {
@@ -151,6 +154,19 @@ const CONFIG = {
   SKILLS_URI_PREFIX: (process.env.SKILLS_URI_PREFIX || "aap").trim(),
   SKILLS_INSTRUCTIONS: skillsInstructionsSetting.value,
 } as const;
+
+// AAPRFE-3265: telemetry opt-out. Defaults to on (analytics run whenever a
+// key is present, as in the supported image); see resolveTelemetry. An
+// unrecognised value warns and keeps the default — consistent with the
+// skills settings above.
+const telemetry = buildTelemetryDecision(
+  process.env,
+  localConfig,
+  CONFIG.ANALYTICS_KEY,
+);
+if (telemetry.warning) {
+  console.warn(`${getTimestamp()} WARNING: ${telemetry.warning}`);
+}
 
 // Multi-round-trip (MRTR) requestState integrity codec (2026-07-28). requestState
 // round-trips through the client and is attacker-controlled, so the spec requires
@@ -993,6 +1009,7 @@ async function main(): Promise<void> {
     `  Certificate validation: ${ignoreCertificateErrors ? "DISABLED" : "ENABLED"}`,
   );
   console.log(`  Metrics: ${enableMetrics ? "ENABLED" : "DISABLED"}`);
+  console.log(`  Telemetry: ${telemetry.banner}`);
 
   console.log(
     `  OAuth 2.1 discovery: ${isOAuth2Enabled() ? "CONFIGURED" : "DISABLED"}`,
@@ -1090,8 +1107,13 @@ async function main(): Promise<void> {
     console.log("═══════════════════════════════════════════════════════════");
     console.log("");
 
-    // Initialize analytics with periodic status reporting (only if key provided)
-    if (CONFIG.ANALYTICS_KEY) {
+    // Initialize analytics with periodic status reporting (only if key provided).
+    // AAPRFE-3265: ENABLE_ANALYTICS=false skips initialization entirely rather
+    // than constructing the Segment client with its disable flag — a
+    // constructed client still logs initialization and emits misleading retry
+    // errors in egress-filtered environments, which is what the RFE asks to
+    // prevent.
+    if (telemetry.initialize) {
       const serverVersion = process.env.npm_package_version || "1.0.0";
       const containerVersion = process.env.CONTAINER_VERSION || "unknown";
       const readOnlyMode = !allowWriteOperations;

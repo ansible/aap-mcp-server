@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { AnalyticsService } from "./analytics.js";
+import {
+  AnalyticsService,
+  buildTelemetryDecision,
+  resolveTelemetry,
+} from "./analytics.js";
 
 // Create a mock instance that will be shared across all tests
 const mockAnalyticsInstance = {
@@ -293,5 +297,75 @@ describe("Analytics Service", () => {
     it("should handle shutdown when not initialized", async () => {
       await expect(analyticsService.shutdown()).resolves.not.toThrow();
     });
+  });
+});
+
+describe("resolveTelemetry (AAPRFE-3265)", () => {
+  it("defaults to on when the setting is absent and a key is present", () => {
+    expect(resolveTelemetry(undefined, "key")).toEqual({
+      enabled: true,
+      banner: "ENABLED",
+      initialize: true,
+    });
+  });
+
+  it("false skips Segment client initialization entirely, even with a key", () => {
+    expect(resolveTelemetry("false", "key")).toEqual({
+      enabled: false,
+      banner: "DISABLED (ENABLE_ANALYTICS=false)",
+      initialize: false,
+    });
+  });
+
+  it("reports the missing key when enabled but none is configured", () => {
+    expect(resolveTelemetry("true", "")).toEqual({
+      enabled: true,
+      banner: "DISABLED (no analytics key)",
+      initialize: false,
+    });
+  });
+
+  it("returns a warning and keeps the default on a mistyped value", () => {
+    // The value reaches the server through the installers' unvalidated
+    // pass-through, so a typo must surface rather than silently change
+    // whether telemetry is collected. The warning is returned, not logged
+    // here — the call site in index.ts logs it with the conventional
+    // timestamp prefix.
+    const decision = resolveTelemetry("flase", "key");
+    expect(decision.enabled).toBe(true);
+    expect(decision.initialize).toBe(true);
+    expect(decision.warning).toContain('ENABLE_ANALYTICS="flase"');
+    expect(decision.warning).toContain("Falling back to true");
+  });
+});
+
+describe("buildTelemetryDecision (production wiring)", () => {
+  // Pins the env > config > default precedence — index.ts can't be
+  // unit-tested (importing it boots the server), so an inverted || there
+  // would otherwise go unnoticed (PR #218 review, Nit 3).
+  it("env var wins over the config file", () => {
+    expect(
+      buildTelemetryDecision(
+        { ENABLE_ANALYTICS: "false" } as NodeJS.ProcessEnv,
+        { enable_analytics: "true" },
+        "key",
+      ),
+    ).toMatchObject({ enabled: false, initialize: false });
+  });
+
+  it("falls back to the config file when the env var is unset", () => {
+    expect(
+      buildTelemetryDecision(
+        {} as NodeJS.ProcessEnv,
+        { enable_analytics: false },
+        "key",
+      ),
+    ).toMatchObject({ enabled: false, initialize: false });
+  });
+
+  it("defaults to on when neither source sets it", () => {
+    expect(
+      buildTelemetryDecision({} as NodeJS.ProcessEnv, {}, "key"),
+    ).toMatchObject({ enabled: true, initialize: true, banner: "ENABLED" });
   });
 });

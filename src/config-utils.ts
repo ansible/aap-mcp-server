@@ -11,9 +11,46 @@ export interface AapMcpConfig {
   services?: ServiceConfig[];
   toolsets: Record<string, string[]>;
   analytics_key?: string;
+  // number because js-yaml delivers an unquoted YAML 0 as a number; the
+  // parser handles (and warns on) that domain rather than crashing on it.
+  enable_analytics?: boolean | string | number;
   allowed_origins?: string[];
   skills_enabled?: boolean | string;
 }
+
+/**
+ * Parse a boolean setting, reporting an unrecognised value rather than
+ * silently defaulting. These arrive through the installers' generic
+ * pass-through (env vars, extra_settings) or hand-edited YAML, neither of
+ * which schema-validates, so this is the only place a typo can surface.
+ */
+export const parseBooleanOrWarn = (
+  name: string,
+  raw: string | boolean | number | undefined,
+  fallback: boolean,
+): { value: boolean; warning?: string } => {
+  // Unquoted in YAML this arrives already parsed; from the environment, and
+  // from a quoted YAML value, it is a string. YAML numbers (an unquoted 0
+  // spelling "false", a common habit) are neither: reject with a warning
+  // rather than calling string methods on them — that used to crash at
+  // module load, before the server bound any port.
+  if (typeof raw === "boolean") return { value: raw };
+  // JSON.stringify quotes and escapes the raw value: an operator-set string
+  // containing quotes or newlines cannot forge log lines.
+  const unrecognized = (): { value: boolean; warning: string } => ({
+    value: fallback,
+    warning:
+      `${name}=${JSON.stringify(raw)} is not a recognised value ` +
+      `(accepted: true, false). Falling back to ${fallback}.`,
+  });
+  if (raw !== undefined && typeof raw !== "string") return unrecognized();
+  const value = (raw ?? "").trim().toLowerCase();
+  if (value === "true" || value === "false") {
+    return { value: value === "true" };
+  }
+  if (value === "") return { value: fallback };
+  return unrecognized();
+};
 
 /**
  * Handle duplicate tool names within a toolset by renaming them to include

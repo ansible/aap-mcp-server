@@ -2,6 +2,71 @@ import { Analytics } from "@segment/analytics-node";
 import { randomUUID } from "node:crypto";
 import { createValidationPlugin } from "./analytics-validation-plugin.js";
 import { metricsService } from "./metrics.js";
+import { parseBooleanOrWarn, type AapMcpConfig } from "./config-utils.js";
+
+export interface TelemetryDecision {
+  /** Whether the operator asked for telemetry. */
+  enabled: boolean;
+  /** Startup-banner text for the resulting state. */
+  banner: string;
+  /** Whether the Segment client should be constructed at all. */
+  initialize: boolean;
+  /** Set when the raw value was unrecognised; the caller logs it. */
+  warning?: string;
+}
+
+/**
+ * AAPRFE-3265: resolve the ENABLE_ANALYTICS setting (env var or
+ * enable_analytics in aap-mcp.yaml), defaulting to true so existing
+ * behavior — telemetry whenever a key is present — is unchanged. The value
+ * usually arrives through the operator's extra_settings / installer's
+ * mcp_extra_settings pass-through, which does not schema-validate, so a
+ * mistyped value yields a warning and keeps the default rather than
+ * silently changing whether telemetry is collected.
+ *
+ * @param rawSetting - Raw ENABLE_ANALYTICS value (env var or config file)
+ * @param analyticsKey - Resolved analytics key; empty means none configured
+ */
+export const resolveTelemetry = (
+  rawSetting: string | boolean | number | undefined,
+  analyticsKey: string,
+): TelemetryDecision => {
+  const { value: enabled, warning } = parseBooleanOrWarn(
+    "ENABLE_ANALYTICS",
+    rawSetting,
+    true,
+  );
+
+  if (!enabled) {
+    const banner = "DISABLED (ENABLE_ANALYTICS=false)";
+    return { enabled, banner, initialize: false, warning };
+  }
+  if (analyticsKey) {
+    return { enabled, banner: "ENABLED", initialize: true, warning };
+  }
+  return {
+    enabled,
+    banner: "DISABLED (no analytics key)",
+    initialize: false,
+    warning,
+  };
+};
+
+/**
+ * The production wiring of resolveTelemetry: env var wins over the config
+ * file, matching the file-wide env > config > default convention. Extracted
+ * so the precedence is pinned by a unit test — importing index.ts to test
+ * it would boot the server.
+ */
+export const buildTelemetryDecision = (
+  env: NodeJS.ProcessEnv,
+  localConfig: Pick<AapMcpConfig, "enable_analytics">,
+  analyticsKey: string,
+): TelemetryDecision =>
+  resolveTelemetry(
+    env.ENABLE_ANALYTICS || localConfig.enable_analytics,
+    analyticsKey,
+  );
 
 /**
  * Analytics service for MCP server telemetry using Segment
