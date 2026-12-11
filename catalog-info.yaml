@@ -1,0 +1,466 @@
+apiVersion: mcp/v1beta1
+kind: MCPServer
+metadata:
+  name: aap-mcp-server
+  title: Ansible Automation Platform MCP Server
+  description: >-
+    Ansible Automation Platform (AAP) MCP server. Proxies a deployment's
+    controller, gateway, Galaxy, event-driven automation, and Lightspeed
+    APIs to MCP clients as tools generated from the platform's OpenAPI
+    schemas. Ships curated toolset endpoints (job management, inventory
+    management, system monitoring, user management, security compliance,
+    platform configuration, content discovery) alongside an aggregate /mcp
+    endpoint. Clients authenticate with AAP tokens (Authorization: Bearer) or via OAuth.
+    Each deployment runs beside its own AAP instance, so connect using the
+    endpoint of the deployment you target — see the README for client
+    configuration and the container image for productized deployment.
+  annotations:
+    github.com/project-slug: ansible/aap-mcp-server
+  tags:
+    - ansible
+    - aap
+    - automation
+    - mcp-server
+  links:
+    - url: https://github.com/ansible/aap-mcp-server
+      title: Upstream repository
+      icon: github
+spec:
+  type: remote
+  lifecycle: ga
+  owner: group:redhat/aap-mcp-server
+  auth:
+    type: bearer
+  primitives:
+    - type: tool
+      name: "controller.job_templates_launch_retrieve"
+      description: "Returns the launch configuration and required fields needed to launch a specific job template by ID."
+    - type: tool
+      name: "controller.job_templates_launch_create"
+      description: "Launch a job from a job template by ID. Starts execution of the playbook defined in the template."
+    - type: tool
+      name: "controller.workflow_job_templates_launch_create"
+      description: "Launch the workflow job template."
+    - type: tool
+      name: "controller.jobs_retrieve"
+      description: "Retrieve a job"
+    - type: tool
+      name: "controller.workflow_jobs_retrieve"
+      description: "Retrieve a workflow job"
+    - type: tool
+      name: "controller.jobs_stdout_retrieve"
+      description: "Get the standard output for the selected job."
+    - type: tool
+      name: "controller.jobs_job_events_list"
+      description: "Returns a paginated list of execution events for a specific job run. Use to inspect task-level output."
+    - type: tool
+      name: "controller.jobs_cancel_create"
+      description: "Cancel a running or pending job"
+    - type: tool
+      name: "controller.workflow_jobs_cancel_create"
+      description: "Cancel a running or pending workflow job"
+    - type: tool
+      name: "controller.jobs_relaunch_retrieve"
+      description: "Returns the list of credential passwords required to relaunch a specific job by ID."
+    - type: tool
+      name: "controller.jobs_relaunch_create"
+      description: "Relaunch a previously completed or failed job using the same parameters as the original run."
+    - type: tool
+      name: "controller.workflow_jobs_relaunch_create"
+      description: "Relaunch a previously completed or failed workflow job using the same parameters as the original run."
+    - type: tool
+      name: "controller.jobs_list"
+      description: "A list of jobs."
+    - type: tool
+      name: "eda.activation_instances_list"
+      description: "List activation instances. Returns status, queue, and start/end times. Supports filtering and pagination."
+    - type: tool
+      name: "eda.activation_instances_logs_list"
+      description: "List logs for an activation instance by ID. Returns log records with timestamps and levels. Supports filtering and pagination."
+    - type: tool
+      name: "controller.analytics_retrieve"
+      description: "Returns available analytics API endpoints and their descriptions."
+    - type: tool
+      name: "controller.metrics_retrieve"
+      description: "Get Prometheus metrics data"
+    - type: tool
+      name: "controller.projects_list"
+      description: "Returns a paginated list of all projects. Projects represent playbook collections sourced from version control."
+    - type: tool
+      name: "controller.job_templates_list"
+      description: "Returns a paginated list of all job templates. A job template defines the playbook, inventory, credentials, and settings for launching a job."
+    - type: tool
+      name: "controller.workflow_job_templates_list"
+      description: "Returns a paginated list of all workflow job templates. Workflow templates chain multiple node types—job templates, other workflows, project syncs, inventory syncs, management jobs, and approval gates—into a single automated workflow."
+    - type: tool
+      name: "controller.job_templates_retrieve"
+      description: "Retrieve a job template"
+    - type: tool
+      name: "controller.workflow_job_templates_retrieve"
+      description: "Retrieve a workflow job template"
+    - type: tool
+      name: "controller.jobs_job_host_summaries_list"
+      description: "Returns a paginated list of per-host result summaries (ok, changed, failed counts) for a specific job."
+    - type: tool
+      name: "controller.workflow_jobs_list"
+      description: "A list of workflow jobs."
+    - type: tool
+      name: "controller.workflow_jobs_workflow_nodes_list"
+      description: "List workflow nodes of a workflow job"
+    - type: tool
+      name: "controller.job_templates_create"
+      description: "Create a new job template. A job template defines the playbook, inventory, credentials, variables, and settings needed to launch an automation job."
+    - type: tool
+      name: "controller.schedules_create"
+      description: "Create a schedule for recurring automated execution of a job template, workflow job template, project sync, inventory sync or management job."
+    - type: tool
+      name: "controller.schedules_list"
+      description: "List schedules"
+    - type: tool
+      name: "controller.schedules_retrieve"
+      description: "Retrieve a schedule"
+    - type: tool
+      name: "controller.schedules_update"
+      description: "Update a schedule"
+    - type: tool
+      name: "controller.schedules_destroy"
+      description: "Delete a schedule"
+    - type: tool
+      name: "controller.projects_create"
+      description: "Create a new project. Projects represent a collection of Ansible playbooks and related files sourced from a version control system."
+    - type: tool
+      name: "controller.job_templates_credentials_create"
+      description: "Associate a credential with a job template. The credential will be used when launching jobs from this template."
+    - type: tool
+      name: "controller.job_templates_credentials_list"
+      description: "List credentials of a job template"
+    - type: tool
+      name: "controller.job_templates_survey_spec_create"
+      description: "Create or update the survey specification for a job template. Surveys prompt users for input variables at launch time."
+    - type: tool
+      name: "controller.job_templates_notification_templates_started_create"
+      description: "Attach a notification template to trigger when a job from this template starts."
+    - type: tool
+      name: "controller.job_templates_notification_templates_success_create"
+      description: "Attach a notification template to trigger when a job from this template succeeds."
+    - type: tool
+      name: "controller.job_templates_notification_templates_error_create"
+      description: "Attach a notification template to trigger when a job from this template fails."
+    - type: tool
+      name: "controller.unified_job_templates_list"
+      description: "Returns a paginated list of all unified job templates. Combines job templates, workflow templates, and project updates in a single view."
+    - type: tool
+      name: "controller.projects_playbooks_retrieve"
+      description: "Returns the list of playbook files available in a specific project by ID."
+    - type: tool
+      name: "controller.workflow_job_template_nodes_credentials_list"
+      description: "List credentials of a workflow job template node"
+    - type: tool
+      name: "controller.ad_hoc_commands_create"
+      description: "Run an ad hoc command. Executes a single Ansible module on specified hosts without a playbook."
+    - type: tool
+      name: "controller.ad_hoc_commands_list"
+      description: "Returns a paginated list of all ad hoc command runs. Ad hoc commands execute a single Ansible module without a playbook."
+    - type: tool
+      name: "controller.ad_hoc_commands_retrieve"
+      description: "Retrieve an ad hoc command"
+    - type: tool
+      name: "controller.ad_hoc_commands_stdout_retrieve"
+      description: "Retrieve a stdout output of an ad hoc command"
+    - type: tool
+      name: "controller.ad_hoc_commands_events_list"
+      description: "List events of an ad hoc command"
+    - type: tool
+      name: "controller.ad_hoc_commands_cancel_create"
+      description: "Cancel an ad hoc command"
+    - type: tool
+      name: "controller.ad_hoc_commands_relaunch_create"
+      description: "Relaunch an ad hoc command"
+    - type: tool
+      name: "controller.ad_hoc_commands_relaunch_retrieve"
+      description: "Return passwords needed to start an ad hoc command"
+    - type: tool
+      name: "controller.hosts_ad_hoc_commands_create"
+      description: "Run an ad hoc command against a specific host. Executes a single Ansible module without a playbook."
+    - type: tool
+      name: "controller.inventories_ad_hoc_commands_create"
+      description: "Run an ad hoc command against all hosts in an inventory. Executes a single Ansible module without a playbook."
+    - type: tool
+      name: "controller.groups_ad_hoc_commands_create"
+      description: "Run an ad hoc command against all hosts in a group. Executes a single Ansible module without a playbook."
+    - type: tool
+      name: "controller.inventories_list"
+      description: "A list of inventories."
+    - type: tool
+      name: "controller.inventory_sources_update_create"
+      description: "Trigger a sync of an inventory source by ID. Pulls latest host data from the external source."
+    - type: tool
+      name: "controller.hosts_list"
+      description: "A list of hosts."
+    - type: tool
+      name: "controller.hosts_retrieve"
+      description: "Retrieve a host"
+    - type: tool
+      name: "controller.hosts_variable_data_retrieve"
+      description: "Returns the extra variables (YAML/JSON) configured for a specific host by ID."
+    - type: tool
+      name: "controller.groups_list"
+      description: "Returns a paginated list of all host groups."
+    - type: tool
+      name: "controller.groups_create"
+      description: "Create a new host group within an inventory."
+    - type: tool
+      name: "controller.inventories_create"
+      description: "Create an inventory to define the set of hosts that jobs can target."
+    - type: tool
+      name: "controller.hosts_create"
+      description: "Create a host entry in an inventory. Hosts are managed nodes that Ansible automation can execute against."
+    - type: tool
+      name: "controller.inventory_sources_create"
+      description: "Create an inventory source to sync host data from external systems."
+    - type: tool
+      name: "controller.hosts_ansible_facts_retrieve"
+      description: "Get Ansible facts for a host"
+    - type: tool
+      name: "controller.inventory_sources_list"
+      description: "List inventory sources"
+    - type: tool
+      name: "controller.inventories_inventory_sources_list"
+      description: "List inventory sources"
+    - type: tool
+      name: "controller.instance_groups_list"
+      description: "A list of instance groups."
+    - type: tool
+      name: "controller.instance_groups_create"
+      description: "Create an instance group. Instances in this group determine where a job will be executed"
+    - type: tool
+      name: "controller.instance_groups_retrieve"
+      description: "Retrieve an instance group"
+    - type: tool
+      name: "controller.mesh_visualizer_retrieve"
+      description: "Get mesh network topology visualization data"
+    - type: tool
+      name: "controller.instances_create"
+      description: "Register an execution or hop node instance. Only available on openshift based AAP deployments. Use the install bundle playbook to further provision the instance"
+    - type: tool
+      name: "gateway.activitystream_list"
+      description: "List audit trail entries for tracking system changes and user actions"
+    - type: tool
+      name: "gateway.activitystream_retrieve"
+      description: "Retrieve a audit trail entry for tracking system changes and user actions"
+    - type: tool
+      name: "gateway.authenticators_list"
+      description: "List authentication types for configuring user login methods (LDAP, SAML, OAuth)"
+    - type: tool
+      name: "controller.activity_stream_list"
+      description: "A list of activity stream entries. An activity stream entry tracks actions or changes that were previously made to the system."
+    - type: tool
+      name: "controller.activity_stream_retrieve"
+      description: "Retrieve an audit trail entry for tracking all changes within the system"
+    - type: tool
+      name: "controller.instances_retrieve"
+      description: "Retrieve an instance"
+    - type: tool
+      name: "gateway.status_retrieve"
+      description: "Returns the current Gateway platform status, including service health and version."
+    - type: tool
+      name: "gateway.feature_flags_state_retrieve"
+      description: "Retrieve single feature flags state"
+    - type: tool
+      name: "gateway.teams_list"
+      description: "List organization subdivisions that group users for bulk permission assignment and role-based access control"
+    - type: tool
+      name: "gateway.teams_retrieve"
+      description: "Retrieve a organization subdivisions that group user for bulk permission assignment and role-based access control"
+    - type: tool
+      name: "gateway.teams_create"
+      description: "Create a organization subdivisions that group user for bulk permission assignment and role-based access control"
+    - type: tool
+      name: "gateway.teams_update"
+      description: "Update a organization subdivisions that group user for bulk permission assignment and role-based access control"
+    - type: tool
+      name: "gateway.teams_destroy"
+      description: "Delete a organization subdivisions that group user for bulk permission assignment and role-based access control"
+    - type: tool
+      name: "gateway.teams_users_list"
+      description: "List all users for a team"
+    - type: tool
+      name: "gateway.me_list"
+      description: "Retrieve details about the current authenticated user"
+    - type: tool
+      name: "gateway.role_definitions_list"
+      description: "List RBAC roles defining permissions that can be managed and assigned to users and teams"
+    - type: tool
+      name: "gateway.role_team_assignments_list"
+      description: "List RBAC role grants assigning permissions to teams for specific resources"
+    - type: tool
+      name: "gateway.role_user_assignments_list"
+      description: "List RBAC role grants assigning permissions to users for specific resources"
+    - type: tool
+      name: "gateway.role_user_assignments_create"
+      description: "Create a RBAC role grants assigning permissions to user for specific resources"
+    - type: tool
+      name: "gateway.role_user_assignments_destroy"
+      description: "Delete a RBAC role grants assigning permissions to user for specific resources"
+    - type: tool
+      name: "gateway.organizations_list"
+      description: "List logical collection of users, teams, and resources for organizing access control"
+    - type: tool
+      name: "gateway.organizations_retrieve"
+      description: "Retrieve a logical collection of users, teams, and resource for organizing access control"
+    - type: tool
+      name: "gateway.organizations_create"
+      description: "Create a logical collection of users, teams, and resource for organizing access control"
+    - type: tool
+      name: "gateway.organizations_update"
+      description: "Update a logical collection of users, teams, and resource for organizing access control"
+    - type: tool
+      name: "gateway.organizations_destroy"
+      description: "Delete a logical collection of users, teams, and resource for organizing access control"
+    - type: tool
+      name: "gateway.users_list"
+      description: "List authenticated platform users with permissions assigned directly or via team membership"
+    - type: tool
+      name: "gateway.users_retrieve"
+      description: "Retrieve a authenticated platform user with permissions assigned directly or via team membership"
+    - type: tool
+      name: "gateway.users_create"
+      description: "Create a authenticated platform user with permissions assigned directly or via team membership"
+    - type: tool
+      name: "gateway.users_update"
+      description: "Update a authenticated platform user with permissions assigned directly or via team membership"
+    - type: tool
+      name: "gateway.users_destroy"
+      description: "Delete a authenticated platform user with permissions assigned directly or via team membership"
+    - type: tool
+      name: "gateway.users_teams_list"
+      description: "List all teams for an user"
+    - type: tool
+      name: "gateway.authenticators_retrieve"
+      description: "Retrieve a authentication type for configuring user login methods (LDAP, SAML, OAuth)"
+    - type: tool
+      name: "gateway.authenticators_create"
+      description: "Create a authentication type for configuring user login methods (LDAP, SAML, OAuth)"
+    - type: tool
+      name: "gateway.authenticators_update"
+      description: "Update a authentication type for configuring user login methods (LDAP, SAML, OAuth)"
+    - type: tool
+      name: "gateway.authenticators_destroy"
+      description: "Delete a authentication type for configuring user login methods (LDAP, SAML, OAuth)"
+    - type: tool
+      name: "gateway.authenticator_maps_list"
+      description: "List conditional rule for granting access, membership or roles based on user attributes or groups"
+    - type: tool
+      name: "gateway.authenticator_maps_create"
+      description: "Create a conditional rule for granting access, membership or roles based on user attributes or groups"
+    - type: tool
+      name: "controller.users_activity_stream_list"
+      description: "List activity stream for a user"
+    - type: tool
+      name: "controller.credentials_list"
+      description: "A list of credentials"
+    - type: tool
+      name: "controller.credentials_create"
+      description: "Create a new credential. The `inputs` field contain type-specific input fields. The required fields depend on related `credential_type`. Use GET /v2/credential_types/{id}/ (tool name: controller.credential_types_retrieve) and inspect `inputs` field for the specific credential type's expected schema. The fields `user` and `team` are deprecated and should not be included in the payload."
+    - type: tool
+      name: "controller.credentials_retrieve"
+      description: "Retrieve a credential"
+    - type: tool
+      name: "controller.credentials_test_create"
+      description: "Test update the input values and metadata of an external credential. This endpoint supports testing credentials that connect to external secret management systems such as CyberArk AIM, CyberArk Conjur, HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Centrify Vault, Thycotic DevOps Secrets Vault, and GitHub App Installation Access Token Lookup. It does not support standard credential types such as Machine, SCM, and Cloud."
+    - type: tool
+      name: "controller.credential_types_list"
+      description: "Returns a paginated list of all credential types (machine, vault, cloud, etc.)."
+    - type: tool
+      name: "controller.credential_types_create"
+      description: "Create a new custom credential type"
+    - type: tool
+      name: "controller.credential_types_retrieve"
+      description: "Retrieve a credential type"
+    - type: tool
+      name: "controller.credential_types_update"
+      description: "Update a custom credential type."
+    - type: tool
+      name: "controller.credential_types_destroy"
+      description: "Delete a custom credential type. Cannot delete managed types or types currently in use."
+    - type: tool
+      name: "controller.credentials_input_sources_create"
+      description: "Link an external secret source (Vault, CyberArk) to a credential field."
+    - type: tool
+      name: "controller.credential_input_sources_list"
+      description: "Returns a paginated list of external secret management input sources."
+    - type: tool
+      name: "controller.settings_list"
+      description: "Returns a paginated list of Controller setting categories."
+    - type: tool
+      name: "controller.settings_retrieve"
+      description: "Returns Controller settings for a specific category by slug."
+    - type: tool
+      name: "controller.settings_partial_update"
+      description: "Update system settings."
+    - type: tool
+      name: "gateway.settings_list"
+      description: "List setting categories grouping related Gateway configuration preferences"
+    - type: tool
+      name: "gateway.settings_getter"
+      description: "Get Gateway preferences for a category, or 'all' for all categories"
+    - type: tool
+      name: "gateway.settings_update"
+      description: "Update Gateway preferences within a category"
+    - type: tool
+      name: "controller.config_retrieve"
+      description: "Returns platform-level configuration and license info."
+    - type: tool
+      name: "controller.config_create"
+      description: "Add or update a subscription manifest license"
+    - type: tool
+      name: "controller.notification_templates_list"
+      description: "A list of notification templates."
+    - type: tool
+      name: "controller.notification_templates_create"
+      description: "Create a new notification template (email, Slack, webhook, etc.)."
+    - type: tool
+      name: "controller.notification_templates_retrieve"
+      description: "Retrieve a notification template"
+    - type: tool
+      name: "controller.notification_templates_update"
+      description: "Update a notification template."
+    - type: tool
+      name: "controller.notification_templates_destroy"
+      description: "Delete a notification template"
+    - type: tool
+      name: "controller.execution_environments_list"
+      description: "A list of execution environments."
+    - type: tool
+      name: "controller.execution_environments_create"
+      description: "Create a new execution environment container image reference."
+    - type: tool
+      name: "controller.execution_environments_retrieve"
+      description: "Retrieve an execution environment"
+    - type: tool
+      name: "controller.execution_environments_update"
+      description: "Update all fields of an execution environment. All fields must be provided in the request body."
+    - type: tool
+      name: "controller.execution_environments_destroy"
+      description: "Delete an execution environment."
+    - type: tool
+      name: "controller.organizations_execution_environments_create"
+      description: "Associate an execution environment with an organization by default."
+    - type: tool
+      name: "controller.organizations_instance_groups_create"
+      description: "Associate an instance group with an organization."
+    - type: tool
+      name: "controller.organizations_galaxy_credentials_create"
+      description: "Associate a Galaxy credential with an organization for syncing content."
+    - type: tool
+      name: "galaxy.ansible_content_collections_index"
+      description: "Returns metadata for a specific Ansible collection (namespace, name, description)."
+    - type: tool
+      name: "galaxy.ansible_content_collections_index_versions_get_distro_base_pa"
+      description: "Returns a paginated list of available versions for a collection in a distribution."
+    - type: tool
+      name: "galaxy.execution_environments_repositories_get_repositories"
+      description: "Returns a paginated list of container image repositories available in Galaxy."
+    - type: tool
+      name: "lightspeed.aap_rag_search"
+      description: "Query the Ansible Automation Platform RAG database for documentation and product guidance on installing, configuring, and using AAP."
