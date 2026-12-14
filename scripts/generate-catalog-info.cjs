@@ -134,7 +134,7 @@ const header = [
   "      title: Upstream repository",
   "      icon: github",
   "spec:",
-  "  type: remote",
+  "  type: local",
   "  lifecycle: ga",
   "  owner: group:redhat/aap-mcp-server",
   "  auth:",
