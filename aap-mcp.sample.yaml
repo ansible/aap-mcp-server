@@ -106,6 +106,10 @@ toolsets:
     - controller.workflow_jobs_list
     - controller.workflow_jobs_workflow_nodes_list
     - controller.job_templates_create
+    - controller.job_templates_update
+    - controller.job_templates_partial_update
+    - controller.workflow_job_templates_update
+    - controller.workflow_job_templates_partial_update
     - controller.schedules_create
     - controller.schedules_list
     - controller.schedules_retrieve
